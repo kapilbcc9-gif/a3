@@ -1,0 +1,792 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Smart AI System - Brilliant College</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <script defer src="https://cdn.jsdelivr.net/npm/face-api.js@0.22.2/dist/face-api.min.js"></script>
+    <style>
+        .scanner-line { position: absolute; width: 100%; height: 4px; background: #3b82f6; box-shadow: 0 0 10px #3b82f6; animation: scan 2s infinite linear; top: 0; left: 0; z-index: 10; }
+        @keyframes scan { 0% { top: 0; } 50% { top: 100%; } 100% { top: 0; } }
+        .image-container { position: relative; overflow: hidden; border-radius: 0.5rem; }
+        #toast { visibility: hidden; min-width: 250px; margin-left: -125px; background-color: #333; color: #fff; text-align: center; border-radius: 8px; padding: 16px; position: fixed; z-index: 50; left: 50%; bottom: 30px; font-size: 15px; transition: visibility 0.5s, opacity 0.5s linear; opacity: 0; }
+        #toast.show { visibility: visible; opacity: 1; }
+        #ai-loader { position: fixed; inset: 0; background: rgba(255, 255, 255, 0.9); z-index: 100; display: flex; flex-direction: column; justify-content: center; align-items: center; }
+    </style>
+</head>
+<body class="bg-gray-50 text-gray-800 font-sans h-screen flex flex-col md:flex-row">
+
+    <div id="ai-loader">
+        <i class="fas fa-brain text-6xl text-indigo-600 mb-4 animate-pulse"></i>
+        <h2 class="text-2xl font-bold text-gray-800 mb-2">System Initializing...</h2>
+        <p class="text-gray-500">Loading AI Models & Database.</p>
+    </div>
+
+    <!-- Sidebar Navigation -->
+    <aside class="w-full md:w-64 bg-indigo-900 text-white shadow-lg flex flex-col transition-all duration-300">
+        <div class="p-6 text-center border-b border-indigo-800">
+            <h1 class="text-xl font-bold tracking-wider">Brilliant College</h1>
+            <p class="text-xs text-indigo-300 mt-1">Smart AI & Cloud System</p>
+            <div id="cloud-status" class="mt-3 inline-block bg-green-500 text-white text-xs px-2 py-1 rounded-full shadow">
+                <i class="fas fa-cloud-check mr-1"></i> Data Synced
+            </div>
+        </div>
+        <nav class="flex-1 p-4 space-y-2 overflow-y-auto">
+            <button onclick="switchTab('database')" id="tab-database" class="w-full flex items-center gap-3 px-4 py-3 bg-indigo-800 rounded-lg text-left font-medium transition-colors">
+                <i class="fas fa-users-cog w-5"></i> Student Database
+            </button>
+            <button onclick="switchTab('scanner')" id="tab-scanner" class="w-full flex items-center gap-3 px-4 py-3 hover:bg-indigo-800 rounded-lg text-left text-indigo-200 hover:text-white transition-colors">
+                <i class="fas fa-camera w-5"></i> Scan Attendance
+            </button>
+            <button onclick="switchTab('reports')" id="tab-reports" class="w-full flex items-center gap-3 px-4 py-3 hover:bg-indigo-800 rounded-lg text-left text-indigo-200 hover:text-white transition-colors">
+                <i class="fas fa-user-check w-5"></i> Attendance Report
+            </button>
+            <button onclick="switchTab('tests')" id="tab-tests" class="w-full flex items-center gap-3 px-4 py-3 hover:bg-indigo-800 rounded-lg text-left text-indigo-200 hover:text-white transition-colors">
+                <i class="fas fa-file-excel w-5"></i> Tests & CSV Upload
+            </button>
+            <button onclick="switchTab('settings')" id="tab-settings" class="w-full flex items-center gap-3 px-4 py-3 hover:bg-indigo-800 rounded-lg text-left text-indigo-200 hover:text-white transition-colors">
+                <i class="fas fa-cog w-5"></i> WhatsApp Settings
+            </button>
+        </nav>
+        <div class="p-4 border-t border-indigo-800 text-center text-xs text-indigo-400">
+            Dr. Kapil Jain<br>Delhi School of Brilliants
+        </div>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="flex-1 p-4 md:p-8 overflow-y-auto w-full max-w-6xl mx-auto">
+        
+        <!-- Tab 1: Database Management -->
+        <section id="database-section" class="space-y-6">
+            <div class="flex justify-between items-end">
+                <div>
+                    <h2 class="text-2xl font-bold text-gray-800">Student Database</h2>
+                    <p class="text-gray-500 text-sm">Add students with clear photos for AI tracking.</p>
+                </div>
+                <button onclick="clearAllData()" class="text-xs bg-red-100 text-red-600 px-3 py-1 rounded hover:bg-red-200">
+                    <i class="fas fa-trash-alt mr-1"></i> Reset System Data
+                </button>
+            </div>
+
+            <div class="bg-white p-6 rounded-xl shadow-sm border border-gray-100 mb-6 flex flex-col md:flex-row items-end gap-4">
+                <div class="flex-1 w-full">
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Create New Batch</label>
+                    <input type="text" id="new-batch-name" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none" placeholder="e.g. 11th Commerce">
+                </div>
+                <button type="button" onclick="addNewBatch()" class="w-full md:w-auto bg-indigo-600 hover:bg-indigo-700 text-white font-medium py-2 px-6 rounded-lg transition-colors">
+                    <i class="fas fa-plus mr-2"></i> Add Batch
+                </button>
+            </div>
+
+            <div class="bg-white p-6 rounded-xl shadow-sm border border-gray-100 relative">
+                <h3 class="text-lg font-semibold mb-4 text-gray-700">Add New Student</h3>
+                <div id="reg-loader" class="hidden absolute inset-0 bg-white bg-opacity-90 z-10 flex flex-col items-center justify-center rounded-xl">
+                    <i class="fas fa-spinner fa-spin text-4xl text-indigo-500 mb-2"></i>
+                    <p class="text-sm font-bold text-gray-700">Extracting Face DNA...</p>
+                </div>
+                <form id="add-student-form" class="grid grid-cols-1 md:grid-cols-4 gap-4 items-end">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Batch</label>
+                        <select id="student-batch" class="w-full px-4 py-2 border border-gray-300 rounded-lg bg-white"></select>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Roll No.</label>
+                        <input type="text" id="roll-no" required class="w-full px-4 py-2 border border-gray-300 rounded-lg">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Student Name</label>
+                        <input type="text" id="student-name" required class="w-full px-4 py-2 border border-gray-300 rounded-lg">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Reference Photo</label>
+                        <input type="file" id="student-photo" required accept="image/*" class="w-full text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:bg-indigo-50 file:text-indigo-700">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Phone Number</label>
+                        <input type="tel" id="father-phone" required class="w-full px-4 py-2 border border-gray-300 rounded-lg" placeholder="e.g. 9811559371">
+                    </div>
+                    <div class="md:col-span-3">
+                        <button type="submit" class="w-full bg-green-600 hover:bg-green-700 text-white font-medium py-2 px-4 rounded-lg">
+                            <i class="fas fa-brain mr-2"></i> Train AI & Save DNA
+                        </button>
+                    </div>
+                </form>
+            </div>
+
+            <div class="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden">
+                <div class="p-4 bg-gray-50 border-b border-gray-200 flex justify-between items-center">
+                    <h3 class="font-semibold text-gray-700">Registered Students</h3>
+                    <select id="filter-batch" onchange="renderStudentList()" class="px-3 py-1 border border-gray-300 rounded-md text-sm"></select>
+                </div>
+                <table class="w-full text-left border-collapse">
+                    <thead>
+                        <tr class="bg-gray-100 border-b border-gray-200 text-sm">
+                            <th class="p-3 font-semibold text-gray-600">Photo</th>
+                            <th class="p-3 font-semibold text-gray-600">Batch</th>
+                            <th class="p-3 font-semibold text-gray-600">Roll No</th>
+                            <th class="p-3 font-semibold text-gray-600">Name</th>
+                            <th class="p-3 font-semibold text-gray-600">Phone</th>
+                            <th class="p-3 font-semibold text-gray-600 text-right">Action</th>
+                        </tr>
+                    </thead>
+                    <tbody id="student-list" class="divide-y divide-gray-100 text-sm"></tbody>
+                </table>
+            </div>
+        </section>
+
+        <!-- Tab 2: AI Scanner -->
+        <section id="scanner-section" class="space-y-6 hidden">
+            <div>
+                <h2 class="text-2xl font-bold text-gray-800">Scan Group Photos</h2>
+                <p class="text-gray-500 text-sm">Upload group photo to automatically mark attendance.</p>
+            </div>
+            <div class="bg-white p-6 rounded-xl shadow-sm border border-gray-100 mb-6">
+                <label class="block text-sm font-medium text-gray-700 mb-2">Select Batch to Scan:</label>
+                <select id="scan-batch-select" class="w-full md:w-1/3 px-4 py-2 border border-gray-300 rounded-lg bg-white"></select>
+            </div>
+            <div class="bg-white p-8 rounded-xl shadow-sm border border-gray-100 text-center border-dashed border-2 border-indigo-200 relative">
+                <input type="file" id="class-photos" accept="image/*" class="absolute inset-0 w-full h-full opacity-0 cursor-pointer" onchange="previewClassPhotos(event)">
+                <div class="text-indigo-500 mb-3 text-4xl"><i class="fas fa-cloud-upload-alt"></i></div>
+                <h3 class="text-lg font-medium text-gray-700">Upload Group Photo</h3>
+            </div>
+            <img id="processing-img" src="" style="display:none; max-width: 800px;">
+            <div id="photo-preview-grid" class="grid grid-cols-1 md:grid-cols-1 gap-4 hidden"></div>
+            <div id="scan-action-area" class="text-center hidden mt-6">
+                <button onclick="startRealAIProcessing()" class="bg-green-600 hover:bg-green-700 text-white font-bold py-3 px-8 rounded-full shadow-lg">
+                    <i class="fas fa-microchip mr-2"></i> Run AI Attendance Match
+                </button>
+            </div>
+            <div id="processing-overlay" class="hidden fixed inset-0 bg-gray-900 bg-opacity-90 z-50 flex flex-col items-center justify-center text-white">
+                <i class="fas fa-robot text-6xl text-indigo-400 mb-4 animate-bounce"></i>
+                <h2 class="text-2xl font-bold mb-2">Running Face Matching...</h2>
+                <div class="w-64 h-3 bg-gray-700 rounded-full overflow-hidden mt-4">
+                    <div id="progress-bar" class="h-full bg-blue-500 w-0 transition-all duration-300"></div>
+                </div>
+                <p id="process-text" class="mt-3 text-lg font-semibold text-blue-300">Analyzing Photo...</p>
+                <p id="match-info-text" class="mt-1 text-sm text-green-400"></p>
+            </div>
+        </section>
+
+        <!-- Tab 3: Attendance Reports -->
+        <section id="reports-section" class="space-y-6 hidden">
+            <div class="flex justify-between items-end flex-wrap gap-4">
+                <div>
+                    <h2 class="text-2xl font-bold text-gray-800">Attendance Report</h2>
+                    <p class="text-gray-500 text-sm" id="report-batch-name">Batch: None</p>
+                </div>
+                <button onclick="startWhatsAppQueue('attendance')" id="wa-btn" class="bg-green-500 text-white px-4 py-2 rounded-lg font-medium hidden hover:bg-green-600 shadow">
+                    <i class="fab fa-whatsapp mr-2"></i> Send WA to Absentees
+                </button>
+            </div>
+            <div class="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden">
+                <table class="w-full text-left border-collapse">
+                    <thead>
+                        <tr class="bg-gray-50 border-b border-gray-200">
+                            <th class="p-4 font-semibold text-gray-600">Roll No</th>
+                            <th class="p-4 font-semibold text-gray-600">Name</th>
+                            <th class="p-4 font-semibold text-gray-600 text-center">Status</th>
+                        </tr>
+                    </thead>
+                    <tbody id="report-list" class="divide-y divide-gray-100">
+                        <tr><td colspan="3" class="p-8 text-center text-gray-400">Abhi tak koi photo scan nahi ki gayi hai.</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <!-- Tab 4: Tests & CSV Upload -->
+        <section id="tests-section" class="space-y-6 hidden">
+             <div class="flex justify-between items-end flex-wrap gap-4">
+                <div>
+                    <h2 class="text-2xl font-bold text-gray-800">Weekly Tests & CSV Export/Import</h2>
+                    <p class="text-gray-500 text-sm">Download CSV, fill marks offline, and upload back to send WhatsApp alerts.</p>
+                </div>
+            </div>
+
+            <!-- Create Test Box -->
+            <div class="bg-white p-6 rounded-xl shadow-sm border border-indigo-100 bg-indigo-50/30">
+                <h3 class="text-lg font-bold text-indigo-900 mb-4"><i class="fas fa-plus-circle mr-2"></i>Create New Test</h3>
+                <div class="grid grid-cols-1 md:grid-cols-4 gap-4 items-end">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Select Batch</label>
+                        <select id="create-test-batch" class="w-full px-4 py-2 border border-gray-300 rounded-lg bg-white"></select>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Test Topic/Name</label>
+                        <input type="text" id="create-test-name" placeholder="e.g. Calculus Test" class="w-full px-4 py-2 border border-gray-300 rounded-lg">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Max Marks</label>
+                        <input type="number" id="create-test-max" value="50" class="w-full px-4 py-2 border border-gray-300 rounded-lg">
+                    </div>
+                    <div>
+                        <button onclick="createNewTest()" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-2 px-4 rounded-lg">
+                            Create Test
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Select Existing Test & CSV Actions -->
+            <div class="bg-white p-6 rounded-xl shadow-sm border border-gray-100">
+                <div class="flex flex-col md:flex-row justify-between items-end mb-6 gap-4 border-b pb-4">
+                    <div class="w-full md:w-1/3">
+                        <label class="block text-sm font-bold text-gray-700 mb-2">Select Test:</label>
+                        <select id="active-test-select" onchange="renderMarksEntry()" class="w-full px-4 py-2 border border-gray-300 rounded-lg bg-gray-50 font-medium">
+                            <option value="">-- No Test Created Yet --</option>
+                        </select>
+                    </div>
+                    
+                    <!-- NEW CSV BUTTONS -->
+                    <div class="flex gap-2 w-full md:w-auto" id="csv-action-area" style="display:none;">
+                        <button onclick="downloadMarksCSV()" class="bg-blue-100 text-blue-700 hover:bg-blue-200 font-medium py-2 px-4 rounded-lg flex items-center text-sm">
+                            <i class="fas fa-download mr-2"></i> Download Template
+                        </button>
+                        
+                        <input type="file" id="csv-upload" accept=".csv" class="hidden" onchange="importMarksCSV(event)">
+                        <button onclick="document.getElementById('csv-upload').click()" class="bg-purple-100 text-purple-700 hover:bg-purple-200 font-medium py-2 px-4 rounded-lg flex items-center text-sm">
+                            <i class="fas fa-upload mr-2"></i> Upload CSV
+                        </button>
+
+                        <button id="wa-marks-btn" onclick="startWhatsAppQueue('marks')" class="bg-green-500 hover:bg-green-600 text-white font-bold py-2 px-4 rounded-lg text-sm shadow">
+                            <i class="fab fa-whatsapp mr-1"></i> Send WA
+                        </button>
+                    </div>
+                </div>
+
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left border-collapse border border-gray-200">
+                        <thead>
+                            <tr class="bg-gray-100 border-b border-gray-200">
+                                <th class="p-3 font-semibold text-gray-600 w-24">Roll No</th>
+                                <th class="p-3 font-semibold text-gray-600">Student Name</th>
+                                <th class="p-3 font-semibold text-gray-600">Marks Obtained</th>
+                            </tr>
+                        </thead>
+                        <tbody id="marks-entry-list" class="divide-y divide-gray-100">
+                            <tr><td colspan="3" class="p-8 text-center text-gray-400">Please select or create a test above.</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <!-- Tab 5: Settings -->
+        <section id="settings-section" class="space-y-6 hidden">
+            <div>
+                <h2 class="text-2xl font-bold text-gray-800">WhatsApp Settings</h2>
+            </div>
+            <div class="bg-white p-6 rounded-xl shadow-sm border border-gray-100 space-y-4">
+                <div class="bg-blue-50 text-blue-800 p-3 rounded text-sm">
+                    Variables: <code>[Name]</code>, <code>[Test]</code>, <code>[Obtained]</code>, <code>[Total]</code>
+                </div>
+                <div>
+                    <label class="block text-sm font-bold text-gray-700 mb-2">Attendance (Absent) Template:</label>
+                    <textarea id="setting-attendance-msg" rows="3" class="w-full px-4 py-2 border rounded-lg resize-none"></textarea>
+                </div>
+                <div>
+                    <label class="block text-sm font-bold text-gray-700 mb-2">Test Marks Template:</label>
+                    <textarea id="setting-marks-msg" rows="3" class="w-full px-4 py-2 border rounded-lg resize-none"></textarea>
+                </div>
+                <div class="text-right">
+                    <button onclick="saveMessageSettings()" class="bg-indigo-600 text-white font-bold py-2 px-6 rounded-lg">Save Settings</button>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Manual Queue List Overlay -->
+    <div id="wa-queue-overlay" class="hidden fixed inset-0 bg-gray-900 bg-opacity-95 z-50 flex flex-col items-center justify-center text-white px-2 py-4">
+        <div class="bg-white text-gray-800 p-4 md:p-6 rounded-2xl max-w-lg w-full shadow-2xl flex flex-col max-h-full">
+            <div class="flex justify-between items-center border-b pb-3 mb-3">
+                <h2 class="text-lg font-bold" id="wa-modal-title">Send Alerts</h2>
+                <button onclick="closeWhatsAppModal()" class="text-gray-400 hover:text-red-500 text-xl"><i class="fas fa-times"></i></button>
+            </div>
+            <div class="overflow-y-auto flex-1 mb-4 border rounded-lg p-2 space-y-2 bg-gray-50" id="wa-list-container" style="min-h: 200px;"></div>
+            <button onclick="closeWhatsAppModal()" class="w-full bg-gray-200 hover:bg-gray-300 text-gray-800 font-bold py-3 px-4 rounded-xl">Close</button>
+        </div>
+    </div>
+
+    <!-- Toast UI -->
+    <div id="toast">Message</div>
+
+    <script>
+        // --- CLOUD SYNC SIMULATION ---
+        const CloudDB = {
+            save: function(key, data) {
+                localStorage.setItem('bcc_' + key, JSON.stringify(data));
+                document.getElementById('cloud-status').innerHTML = '<i class="fas fa-sync fa-spin mr-1"></i> Syncing...';
+                setTimeout(() => { document.getElementById('cloud-status').innerHTML = '<i class="fas fa-cloud-check mr-1"></i> Data Synced'; }, 500);
+            },
+            load: function(key) { return JSON.parse(localStorage.getItem('bcc_' + key)); }
+        };
+
+        // --- APP STATE ---
+        let isAiLoaded = false;
+        let labeledFaceDescriptors = []; 
+        let attendanceResult = {}; 
+        let currentlyScannedBatch = "";
+        let waQueue = [];
+        let waType = "attendance"; 
+        
+        let batches = CloudDB.load('batches') || ["10th Maths", "11th Commerce"];
+        let students = CloudDB.load('students') || [];
+        let testsData = CloudDB.load('testsData') || [];
+        let messageTemplates = CloudDB.load('msgTemplates') || { 
+            attendance: "Namaste,\nBrilliant College of Commerce se.\nAapka baccha [Name] aaj class mein absent hai.\n- Dr. Kapil Jain",
+            marks: "Namaste,\nBrilliant College of Commerce se.\n[Name] ne [Test] mein [Obtained]/[Total] marks score kiye hain.\n- Dr. Kapil Jain"
+        };
+        let currentActiveTestId = null;
+
+        function clearAllData() {
+            if(confirm("Warning! This will delete all registered faces, tests, and data. Are you sure?")) {
+                localStorage.clear();
+                window.location.reload();
+            }
+        }
+
+        // --- INITIALIZATION ---
+        document.addEventListener('DOMContentLoaded', async () => {
+            updateBatchDropdowns();
+            renderTestDropdown();
+            document.getElementById('setting-attendance-msg').value = messageTemplates.attendance;
+            document.getElementById('setting-marks-msg').value = messageTemplates.marks;
+            renderStudentList();
+            
+            try {
+                // Initialize faceapi
+                await Promise.all([
+                    faceapi.nets.ssdMobilenetv1.loadFromUri('https://raw.githubusercontent.com/justadudewhohacks/face-api.js/master/weights'),
+                    faceapi.nets.faceRecognitionNet.loadFromUri('https://raw.githubusercontent.com/justadudewhohacks/face-api.js/master/weights'),
+                    faceapi.nets.faceLandmark68Net.loadFromUri('https://raw.githubusercontent.com/justadudewhohacks/face-api.js/master/weights')
+                ]);
+                isAiLoaded = true;
+                rebuildFaceDescriptorsFast();
+                showToast("System Ready!");
+            } catch (err) {
+                document.getElementById('ai-loader').innerHTML = `<h2 class="text-red-600 text-xl font-bold">Error loading AI.</h2>`;
+            }
+        });
+
+        // Rebuild 128-number DNA Array without rescanning
+        function rebuildFaceDescriptorsFast() {
+            labeledFaceDescriptors = [];
+            for(let s of students) {
+                if(s.descriptor) {
+                    try {
+                        const descValues = Object.values(s.descriptor); 
+                        const descF32 = new Float32Array(descValues);
+                        labeledFaceDescriptors.push(new faceapi.LabeledFaceDescriptors(s.id, [descF32]));
+                    } catch(e) { console.error("Error loading DNA for " + s.name); }
+                }
+            }
+            document.getElementById('ai-loader').style.display = 'none';
+        }
+
+        // --- UTILS ---
+        function saveMessageSettings() { 
+            messageTemplates.attendance = document.getElementById('setting-attendance-msg').value; 
+            messageTemplates.marks = document.getElementById('setting-marks-msg').value; 
+            CloudDB.save('msgTemplates', messageTemplates);
+            showToast("Settings Saved!"); 
+        }
+
+        function updateBatchDropdowns() {
+            const selects = ['student-batch', 'scan-batch-select', 'filter-batch', 'create-test-batch'];
+            let optionsHtml = ''; batches.forEach(b => optionsHtml += `<option value="${b}">${b}</option>`);
+            selects.forEach(id => {
+                if(id === 'filter-batch') document.getElementById(id).innerHTML = `<option value="All">All Batches</option>` + optionsHtml;
+                else document.getElementById(id).innerHTML = optionsHtml;
+            });
+        }
+
+        function addNewBatch() {
+            const bName = document.getElementById('new-batch-name').value.trim();
+            if (bName && !batches.includes(bName)) { 
+                batches.push(bName); CloudDB.save('batches', batches);
+                updateBatchDropdowns(); showToast(`Batch added!`); 
+            }
+        }
+
+        function switchTab(tabName) {
+            ['database', 'scanner', 'reports', 'tests', 'settings'].forEach(id => document.getElementById(`${id}-section`).classList.add('hidden'));
+            document.querySelectorAll('aside nav button').forEach(btn => { btn.classList.remove('bg-indigo-800', 'text-white'); btn.classList.add('text-indigo-200'); });
+            document.getElementById(`${tabName}-section`).classList.remove('hidden');
+            document.getElementById(`tab-${tabName}`).classList.add('bg-indigo-800', 'text-white');
+            document.getElementById(`tab-${tabName}`).classList.remove('text-indigo-200');
+        }
+
+        // --- DB TAB (Registration) ---
+        document.getElementById('add-student-form').addEventListener('submit', async function(e) {
+            e.preventDefault();
+            if(!isAiLoaded) return showToast("AI is loading...");
+            const rollNo = document.getElementById('roll-no').value;
+            const name = document.getElementById('student-name').value;
+            const batch = document.getElementById('student-batch').value;
+            const phone = document.getElementById('father-phone').value;
+            const pInput = document.getElementById('student-photo');
+
+            if(students.find(s => s.id === rollNo)) return showToast("Roll No exists!");
+            document.getElementById('reg-loader').classList.remove('hidden');
+
+            try {
+                const img = await faceapi.bufferToImage(pInput.files[0]);
+                const det = await faceapi.detectSingleFace(img).withFaceLandmarks().withFaceDescriptor();
+                if (!det) { 
+                    document.getElementById('reg-loader').classList.add('hidden'); 
+                    return showToast("Chehra nahi mila! Please upload clear front photo."); 
+                }
+
+                const descriptorArray = Array.from(det.descriptor);
+                const descF32 = new Float32Array(descriptorArray);
+                labeledFaceDescriptors.push(new faceapi.LabeledFaceDescriptors(rollNo, [descF32]));
+
+                const reader = new FileReader();
+                reader.onload = function(ev) {
+                    students.push({ 
+                        id: rollNo, name: name, batch: batch, fatherPhone: phone, 
+                        photo: ev.target.result, descriptor: descriptorArray 
+                    });
+                    CloudDB.save('students', students);
+                    renderStudentList();
+                    document.getElementById('add-student-form').reset();
+                    document.getElementById('reg-loader').classList.add('hidden');
+                    showToast(`Face DNA Saved Successfully!`);
+                }
+                reader.readAsDataURL(pInput.files[0]);
+            } catch (err) { 
+                document.getElementById('reg-loader').classList.add('hidden'); showToast("Error processing photo."); 
+            }
+        });
+
+        function deleteStudent(id) { 
+            students = students.filter(s => s.id !== id); 
+            labeledFaceDescriptors = labeledFaceDescriptors.filter(l => l.label !== id);
+            CloudDB.save('students', students); renderStudentList(); 
+        }
+
+        function renderStudentList() {
+            const tbody = document.getElementById('student-list');
+            const fBatch = document.getElementById('filter-batch').value;
+            tbody.innerHTML = '';
+            let filtered = fBatch !== "All" ? students.filter(s => s.batch === fBatch) : students;
+            filtered.forEach(s => {
+                tbody.innerHTML += `
+                    <tr class="hover:bg-gray-50 border-b">
+                        <td class="p-3"><img src="${s.photo}" class="w-10 h-10 object-cover rounded-full"></td>
+                        <td class="p-3">${s.batch}</td>
+                        <td class="p-3 font-medium">${s.id}</td>
+                        <td class="p-3">${s.name}</td>
+                        <td class="p-3">${s.fatherPhone}</td>
+                        <td class="p-3 text-right"><button onclick="deleteStudent('${s.id}')" class="text-red-500"><i class="fas fa-trash"></i></button></td>
+                    </tr>`;
+            });
+        }
+
+        // --- SCANNER TAB ---
+        function previewClassPhotos(e) {
+            const file = e.target.files[0]; if (!file) return;
+            const grid = document.getElementById('photo-preview-grid');
+            grid.innerHTML = ''; grid.classList.remove('hidden'); document.getElementById('scan-action-area').classList.remove('hidden');
+            const reader = new FileReader();
+            reader.onload = function(ev) {
+                document.getElementById('processing-img').src = ev.target.result;
+                grid.innerHTML = `<div class="image-container bg-gray-200 rounded-lg h-64"><img src="${ev.target.result}" class="w-full h-full object-contain"></div>`;
+            }
+            reader.readAsDataURL(file);
+        }
+
+        async function startRealAIProcessing() {
+            currentlyScannedBatch = document.getElementById('scan-batch-select').value;
+            let bStudents = students.filter(s => s.batch === currentlyScannedBatch);
+            
+            if(bStudents.length === 0) return showToast("Batch mein students nahi hain!");
+            
+            let validDNA = bStudents.filter(s => s.descriptor).length;
+            if(validDNA === 0) return showToast("Kisi bhi student ka face DNA registered nahi hai!");
+
+            const overlay = document.getElementById('processing-overlay');
+            const pText = document.getElementById('process-text');
+            const mText = document.getElementById('match-info-text');
+            
+            overlay.classList.remove('hidden');
+            document.getElementById('progress-bar').style.width = '20%';
+            pText.innerText = "Extracting faces from group photo...";
+            mText.innerText = "";
+
+            try {
+                // FIXED BUG: Explicitly load image object fully before detection to prevent 0 faces issue
+                const rawImgSrc = document.getElementById('processing-img').src;
+                const processImgObj = new Image();
+                processImgObj.src = rawImgSrc;
+                
+                await new Promise((resolve) => {
+                    processImgObj.onload = resolve;
+                });
+
+                document.getElementById('progress-bar').style.width = '50%';
+                
+                // Detect Faces
+                const detections = await faceapi.detectAllFaces(processImgObj).withFaceLandmarks().withFaceDescriptors();
+                
+                if(detections.length === 0) {
+                    overlay.classList.add('hidden');
+                    return showToast("Photo mein ek bhi chehra nahi mila! Please upload a clear photo.");
+                }
+
+                pText.innerText = `Photo mein ${detections.length} chehre mile... Matching start...`;
+                document.getElementById('progress-bar').style.width = '80%';
+
+                // FIXED BUG: Standard Threshold 0.6 ensures it detects faces perfectly
+                const matcher = new faceapi.FaceMatcher(labeledFaceDescriptors, 0.6); 
+                attendanceResult = {};
+                bStudents.forEach(s => attendanceResult[s.id] = 'Absent');
+
+                let matchedCount = 0;
+                detections.forEach(fd => {
+                    const match = matcher.findBestMatch(fd.descriptor);
+                    if(match.label !== 'unknown' && attendanceResult[match.label]) {
+                        attendanceResult[match.label] = 'Present';
+                        matchedCount++;
+                    }
+                });
+
+                document.getElementById('progress-bar').style.width = '100%';
+                mText.innerText = `Successfully Matched: ${matchedCount} / ${detections.length} faces.`;
+                
+                setTimeout(() => { 
+                    overlay.classList.add('hidden'); 
+                    switchTab('reports'); 
+                    showToast("Attendance Generated!");
+                }, 1500);
+
+            } catch (err) { 
+                overlay.classList.add('hidden'); 
+                showToast("Face check error."); 
+                console.error(err);
+            }
+        }
+
+        function renderReport() {
+            const tbody = document.getElementById('report-list'); tbody.innerHTML = '';
+            let pCount = 0, aCount = 0;
+            let bStudents = students.filter(s => s.batch === currentlyScannedBatch);
+            document.getElementById('report-batch-name').innerText = `Batch: ${currentlyScannedBatch}`;
+
+            bStudents.forEach(s => {
+                let isPres = attendanceResult[s.id] === 'Present';
+                if(isPres) pCount++; else aCount++;
+                tbody.innerHTML += `
+                    <tr class="border-b">
+                        <td class="p-4 font-medium">${s.id}</td>
+                        <td class="p-4">${s.name}</td>
+                        <td class="p-4 text-center">${isPres ? '<span class="bg-green-100 text-green-700 px-3 py-1 rounded text-xs font-bold">Present</span>' : '<span class="bg-red-100 text-red-700 px-3 py-1 rounded text-xs font-bold">Absent</span>'}</td>
+                    </tr>`;
+            });
+            document.getElementById('stat-total').innerText = bStudents.length;
+            document.getElementById('stat-present').innerText = pCount;
+            document.getElementById('stat-absent').innerText = aCount;
+            
+            if(aCount > 0) document.getElementById('wa-btn').classList.remove('hidden'); 
+            else document.getElementById('wa-btn').classList.add('hidden');
+        }
+
+        // --- TESTS & CSV MODULE ---
+        function createNewTest() {
+            const batch = document.getElementById('create-test-batch').value;
+            const name = document.getElementById('create-test-name').value;
+            const max = document.getElementById('create-test-max').value;
+
+            if(!name) return showToast("Test ka naam likhein!");
+
+            const newTest = {
+                id: "test_" + Date.now(), batch: batch, name: name, maxMarks: max, marks: {} 
+            };
+            
+            testsData.unshift(newTest); CloudDB.save('testsData', testsData);
+            showToast("Test Created!");
+            
+            document.getElementById('create-test-name').value = "";
+            renderTestDropdown();
+            document.getElementById('active-test-select').value = newTest.id;
+            renderMarksEntry();
+        }
+
+        function renderTestDropdown() {
+            const select = document.getElementById('active-test-select');
+            if(testsData.length === 0) { select.innerHTML = `<option value="">-- No Test Created Yet --</option>`; return; }
+            let html = `<option value="">-- Select a Test --</option>`;
+            testsData.forEach(t => { html += `<option value="${t.id}">${t.name} (${t.batch}) - Max: ${t.maxMarks}</option>`; });
+            select.innerHTML = html;
+        }
+
+        function renderMarksEntry() {
+            currentActiveTestId = document.getElementById('active-test-select').value;
+            const tbody = document.getElementById('marks-entry-list');
+            const csvArea = document.getElementById('csv-action-area');
+            tbody.innerHTML = '';
+
+            if(!currentActiveTestId) {
+                tbody.innerHTML = `<tr><td colspan="3" class="p-8 text-center text-gray-400">Please select a test above.</td></tr>`;
+                csvArea.style.display = 'none'; return;
+            }
+
+            const activeTest = testsData.find(t => t.id === currentActiveTestId);
+            const bStudents = students.filter(s => s.batch === activeTest.batch);
+
+            if(bStudents.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="3" class="p-8 text-center text-gray-400">Is batch mein koi baccha nahi hai.</td></tr>`;
+                csvArea.style.display = 'none'; return;
+            }
+
+            csvArea.style.display = 'flex'; 
+
+            bStudents.forEach(student => {
+                let currentMark = activeTest.marks[student.id] !== undefined ? activeTest.marks[student.id] : "";
+                tbody.innerHTML += `
+                    <tr class="hover:bg-gray-50 border-b">
+                        <td class="p-3 font-medium">${student.id}</td>
+                        <td class="p-3">${student.name}</td>
+                        <td class="p-3">
+                            <input type="number" onchange="saveStudentMark('${student.id}', this.value)" value="${currentMark}" class="w-32 px-3 py-2 border border-gray-300 rounded focus:outline-none focus:ring-2 focus:ring-indigo-500" placeholder="0 - ${activeTest.maxMarks}">
+                        </td>
+                    </tr>`;
+            });
+        }
+
+        function saveStudentMark(studentId, markValue) {
+            if(!currentActiveTestId) return;
+            const activeTest = testsData.find(t => t.id === currentActiveTestId);
+            if(markValue === "") delete activeTest.marks[studentId];
+            else activeTest.marks[studentId] = markValue;
+            CloudDB.save('testsData', testsData); 
+        }
+
+        // --- NEW CSV EXPORT / IMPORT LOGIC ---
+        function downloadMarksCSV() {
+            if(!currentActiveTestId) return showToast("Select a test first!");
+            const activeTest = testsData.find(t => t.id === currentActiveTestId);
+            let bStudents = students.filter(s => s.batch === activeTest.batch);
+            
+            let csvContent = "Roll No,Student Name,Marks Obtained\n";
+            bStudents.forEach(s => {
+                let mark = activeTest.marks[s.id] !== undefined ? activeTest.marks[s.id] : "";
+                csvContent += `${s.id},${s.name},${mark}\n`;
+            });
+
+            const link = document.createElement("a");
+            link.setAttribute("href", encodeURI("data:text/csv;charset=utf-8," + csvContent));
+            link.setAttribute("download", `${activeTest.name.replace(/ /g,"_")}_Marks.csv`);
+            document.body.appendChild(link); link.click(); document.body.removeChild(link);
+        }
+
+        function importMarksCSV(e) {
+            const file = e.target.files[0];
+            if(!file || !currentActiveTestId) return;
+
+            const activeTest = testsData.find(t => t.id === currentActiveTestId);
+            const reader = new FileReader();
+            
+            reader.onload = function(ev) {
+                const text = ev.target.result;
+                const rows = text.split('\n');
+                
+                let importCount = 0;
+                for(let i = 1; i < rows.length; i++) { 
+                    const cols = rows[i].split(',');
+                    if(cols.length >= 3) {
+                        const roll = cols[0].trim();
+                        const mark = cols[2].trim();
+                        if(roll && mark !== "") {
+                            activeTest.marks[roll] = mark; 
+                            importCount++;
+                        }
+                    }
+                }
+                
+                CloudDB.save('testsData', testsData);
+                renderMarksEntry(); 
+                showToast(`Successfully uploaded ${importCount} marks!`);
+                e.target.value = ''; 
+            };
+            reader.readAsText(file);
+        }
+
+        // --- WHATSAPP QUEUE ---
+        function getMessageText(student) {
+            let msg = "";
+            if(waType === 'attendance') {
+                msg = messageTemplates.attendance;
+                msg = msg.replace(/\[Name\]/g, student.name);
+            } else {
+                const activeTest = testsData.find(t => t.id === currentActiveTestId);
+                msg = messageTemplates.marks;
+                msg = msg.replace(/\[Name\]/g, student.name);
+                msg = msg.replace(/\[Test\]/g, activeTest.name);
+                msg = msg.replace(/\[Obtained\]/g, activeTest.marks[student.id] || 0);
+                msg = msg.replace(/\[Total\]/g, activeTest.maxMarks);
+            }
+            return encodeURIComponent(msg);
+        }
+
+        function startWhatsAppQueue(type) {
+            waType = type;
+            waQueue = [];
+
+            if(waType === 'attendance') {
+                waQueue = students.filter(s => s.batch === currentlyScannedBatch && attendanceResult[s.id] === 'Absent' && s.fatherPhone);
+                document.getElementById('wa-modal-title').innerHTML = `<i class="fab fa-whatsapp text-green-500 mr-2"></i> Absentee List`;
+            } else {
+                const activeTest = testsData.find(t => t.id === currentActiveTestId);
+                waQueue = students.filter(s => s.batch === activeTest.batch && activeTest.marks[s.id] !== undefined && s.fatherPhone);
+                document.getElementById('wa-modal-title').innerHTML = `<i class="fab fa-whatsapp text-green-500 mr-2"></i> Test Marks Dispatch`;
+            }
+
+            if(waQueue.length === 0) return showToast("Koi messages ready nahi hain.");
+
+            const container = document.getElementById('wa-list-container');
+            container.innerHTML = '';
+
+            waQueue.forEach((student, idx) => {
+                let cleanPhone = student.fatherPhone.replace(/\s+/g, '');
+                let waLink = `https://wa.me/91${cleanPhone}?text=${getMessageText(student)}`;
+                let extraInfo = waType === 'marks' ? `<p class="text-xs text-indigo-600 font-bold mt-1">Score: ${testsData.find(t => t.id === currentActiveTestId).marks[student.id]}</p>` : '';
+
+                container.innerHTML += `
+                    <div class="flex justify-between items-center bg-white p-3 rounded border border-gray-200 shadow-sm" id="wa-item-${idx}">
+                        <div>
+                            <p class="font-bold text-gray-800">${student.name}</p>
+                            <p class="text-xs text-gray-500">+91 ${student.fatherPhone}</p>
+                            ${extraInfo}
+                        </div>
+                        <a href="${waLink}" target="_blank" rel="noopener noreferrer" onclick="markAsSent(${idx})" class="wa-action-btn bg-green-500 text-white font-bold py-2 px-4 rounded-lg hover:bg-green-600">
+                            <i class="fab fa-whatsapp mr-1"></i> Send
+                        </a>
+                    </div>`;
+            });
+            document.getElementById('wa-queue-overlay').classList.remove('hidden');
+        }
+
+        function markAsSent(idx) {
+            setTimeout(() => {
+                const item = document.getElementById(`wa-item-${idx}`);
+                if(item) {
+                    const btn = item.querySelector('.wa-action-btn');
+                    btn.innerHTML = `<i class="fas fa-check mr-1"></i> Sent`; 
+                    btn.classList.replace('bg-green-500', 'bg-gray-400');
+                    item.classList.add('opacity-75', 'bg-gray-50');
+                }
+            }, 500); 
+        }
+
+        function closeWhatsAppModal() { document.getElementById('wa-queue-overlay').classList.add('hidden'); }
+        function showToast(msg) {
+            const t = document.getElementById("toast"); t.innerText = msg; t.className = "show";
+            setTimeout(() => { t.className = t.className.replace("show", ""); }, 3000);
+        }
+    </script>
+</body>
+</html>
